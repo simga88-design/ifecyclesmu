@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>청년 마음건강 선별검사</title>
+  <style>
+    :root {
+      --ink: #18212f;
+      --muted: #64748b;
+      --line: #d8e0ea;
+      --soft: #f5f8fb;
+      --brand: #2364aa;
+      --brand-dark: #174a7c;
+      --accent: #1f9d8a;
+      --danger: #d33f49;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      background: #edf3f7;
+      color: var(--ink);
+      margin: 0;
+      padding: 14px;
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      background: white;
+      border: 1px solid #e5edf4;
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(20, 42, 68, 0.10);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #2364aa 0%, #1f9d8a 100%);
+      color: white;
+      padding: 24px 22px;
+    }
+    .header h2 { font-size: 1.55rem; line-height: 1.25; }
+    .header p { font-size: 0.98rem; }
+    .step-content { padding: 22px; display: none; }
+    .step-content.active { display: block; animation: fadeIn 0.3s; }
+    .consent-box {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 22px;
+    }
+    .consent-box h4 { margin: 0 0 10px 0; font-size: 1.02rem; }
+    .consent-text {
+      max-height: 230px;
+      overflow-y: auto;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 13px;
+      color: #334155;
+      font-size: 0.93rem;
+      white-space: pre-line;
+    }
+    .consent-center {
+      display: block;
+      margin-top: 14px;
+      text-align: center;
+    }
+    .agree-label {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-top: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .agree-label input { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 2px; }
+    .question-box { margin-bottom: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+    .question-box.hidden { display: none; }
+    .skip-notice {
+      display: none;
+      margin: -4px 0 18px;
+      padding: 13px 14px;
+      border: 1px solid #a7d8cd;
+      border-radius: 8px;
+      background: #ecfbf7;
+      color: #176b5d;
+      font-weight: 800;
+    }
+    .skip-notice.active { display: block; }
+    .question-box.error { border: 2px solid var(--danger); background-color: #fff7f7; }
+    .q-title { font-weight: 800; display: block; margin-bottom: 12px; font-size: 1.03em; color: var(--ink); line-height: 1.45; }
+    .option-label { display: block; padding: 13px 14px; margin-bottom: 8px; background: #f8fafc; border-radius: 8px; cursor: pointer; border: 1px solid #dbe4ee; transition: 0.2s; }
+    .option-label:hover { background: #edf7f5; border-color: var(--accent); }
+    .option-label:has(input:checked) { background: #e8f7f3; border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+    .option-label input { margin-right: 10px; transform: scale(1.25); vertical-align: middle; }
+    .btn-group { margin-top: 28px; display: flex; gap: 10px; position: sticky; bottom: 0; background: white; padding-top: 12px; }
+    .btn { flex: 1; min-height: 52px; padding: 14px; border: none; border-radius: 8px; font-size: 16px; font-weight: 800; cursor: pointer; }
+    .btn-next { background: var(--brand); color: white; }
+    .btn-next:hover { background: var(--brand-dark); }
+    .btn-prev { background: #d7dee8; color: #263445; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.52);
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal-panel {
+      width: min(420px, 100%);
+      background: white;
+      border-radius: 8px;
+      padding: 22px;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.25);
+    }
+    .modal-panel h3 { margin: 0 0 8px; font-size: 1.2rem; }
+    .modal-panel p { margin: 0; color: var(--muted); }
+    .field-label { display: block; font-weight: 800; margin-bottom: 8px; }
+    input[type="text"], select, textarea { width: 100%; padding: 14px 12px; border: 1px solid #cfd8e3; border-radius: 8px; font-size: 16px; background: white; }
+    input[type="text"]:focus, select:focus { outline: 3px solid rgba(35,100,170,0.18); border-color: var(--brand); }
+    .result-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .result-table th, .result-table td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+    .result-table th { background: #eef4f8; font-weight: bold; }
+    .progress-note { color: var(--muted); font-size: 0.92rem; margin: -4px 0 16px 0; }
+    .risk-high { color: #c0392b; font-weight: bold; }
+    .risk-mid { color: #d35400; font-weight: bold; }
+    .risk-safe { color: #27ae60; font-weight: bold; }
+    @media (max-width: 560px) {
+      body { padding: 0; background: white; }
+      .container { min-height: 100vh; border-radius: 0; border: 0; box-shadow: none; }
+      .step-content { padding: 18px; }
+      .header { padding: 22px 18px; }
+      .btn-group { margin-left: -18px; margin-right: -18px; padding: 12px 18px 16px; box-shadow: 0 -6px 18px rgba(15,23,42,0.08); }
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h2 id="mainTitle" style="margin:0;">청년 마음건강 선별검사</h2>
+  </div>
+
+  <div class="step-content active" id="step_info">
+    <div class="consent-box">
+      <h4>개인정보 제공 및 검사 참여 동의</h4>
+      <div class="consent-text">본 설문은 제천시 지역주민들의 질 높은 서비스 제공과 더불어 지역 안정망 구축을 위하여 실시하는 검사이며 통계작성 목적으로만 이용되고 개인의 비밀은 통계법 제33조에 의해 철저한 익명보장이 되고 있으니 안심하시고 설문에 응해 주시면 감사 하겠습니다. 또한 본 설문 결과는 제천시 지역사회의 현안을 도출하고 관련 정책 입안 관련 연구 자료로 활용되며 「생명윤리 및 안전에 관한 법률 시행규칙」제15조에 따라 연구종료 후 3년간 보관 후 폐기될 것입니다.
+
+<span class="consent-center">본인은 제천시 거주주민으로 정신건강 선별검사 대상자로 선정되어
+공공기관의 개인 정보 보호에 관한 법률 제4조 및 제5조의 규정에 의거하여
+본인의 개인정보를 제공할 것을 동의합니다.</span>
+</div>
+      <label class="agree-label"><input type="checkbox" id="privacyAgree"> <span>[필수] 위 내용을 확인하였으며 개인정보 제공 및 검사 참여에 동의합니다.</span></label>
+    </div>
+    <h3>기본 정보 입력 <span id="targetDisplay" style="display:none;">청년</span></h3>
+    <p class="progress-note">QR 응답용 청년 전용 검사입니다. 입력 후 바로 검사가 시작됩니다.</p>
+    <div class="question-box"><label class="field-label">성명</label><input type="text" id="name" autocomplete="name"></div>
+    <div class="question-box"><label class="field-label">생년월일 (6자리)</label><input type="text" id="birth" placeholder="예: 900101" maxlength="6" inputmode="numeric" oninput="calcAge()"> <span id="ageDisplay" style="color:#2364aa; font-size:0.92em; font-weight:700;"></span></div>
+    <div class="question-box"><label class="field-label">성별</label><select id="gender"><option value="남성">남성</option><option value="여성">여성</option></select></div>
+    <div class="question-box"><label class="field-label">연락처</label><input type="text" id="contact" placeholder="010-0000-0000" inputmode="tel" autocomplete="tel"></div>
+    <div class="question-box"><label class="field-label">주소</label><input type="text" id="address" placeholder="예: 제천시 ○○동" autocomplete="street-address"></div>
+    <div class="btn-group"><button class="btn btn-next" onclick="checkInfo()">검사 시작</button></div>
+  </div>
+
+  <div id="dynamicSurveyArea"></div>
+
+  <div class="step-content" id="step_submit">
+    <h3>최종 확인</h3>
+    <p style="color:#666; margin-bottom:10px;">모든 검사가 완료되었습니다.</p>
+    <div id="resultPreview" style="background:#f9f9f9; padding:15px; border-radius:8px; margin-bottom:20px;"></div>
+    
+    <div class="btn-group">
+        <button class="btn btn-prev" onclick="goBack()">이전</button>
+        <button class="btn btn-next" style="background:#27ae60;" onclick="submitAll()">✅ 최종 제출하기</button>
+    </div>
+  </div>
+  
+</div>
+
+<div class="modal-backdrop" id="submitConfirmModal" role="dialog" aria-modal="true" aria-labelledby="submitConfirmTitle">
+  <div class="modal-panel">
+    <h3 id="submitConfirmTitle">제출 확인</h3>
+    <p>검사 결과를 제출하시겠습니까?</p>
+    <div class="btn-group" style="position:static; padding-top:18px; margin-top:0;">
+      <button class="btn btn-prev" type="button" onclick="resolveSubmitConfirm(false)">취소</button>
+      <button class="btn btn-next" type="button" onclick="resolveSubmitConfirm(true)">제출하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="submitStatusModal" role="dialog" aria-modal="true" aria-labelledby="submitStatusTitle">
+  <div class="modal-panel">
+    <h3 id="submitStatusTitle">저장 중</h3>
+    <p id="submitStatusMessage">검사 결과를 저장하고 있습니다. 잠시만 기다려주세요.</p>
+    <div class="btn-group" id="submitStatusActions" style="position:static; padding-top:18px; margin-top:0; display:none;">
+      <button class="btn btn-next" id="submitStatusDoneBtn" type="button" onclick="location.reload()">확인</button>
+      <button class="btn btn-next" id="submitStatusRetryBtn" type="button" onclick="closeSubmitStatus()" style="display:none;">다시 제출하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ▼ 배포 URL ▼
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkBQcMspH8VcY2hmBRvqLbH-SeFngQbEFFtp6lGXVw4pfQ_J-tfude4ELceEHHv8i5/exec"; 
+  
+  const BUSINESS_TYPE = "라이즈사업";
+  const SUBMIT_TARGET = "청년_라이즈_세명대";
+  let currentTarget = SUBMIT_TARGET;
+  let surveyFlow = [];
+  let userData = { age: 0 };
+  let submitConfirmResolver = null;
+
+  const DB = {
+    aware: { title: "정신건강 인식도", q: ["1. 정신건강문제가 발생했을 시 정신건강서비스(치료, 상담, 입원 등)를 이용해야 한다고 생각합니까?", "2. 정신건강복지센터에 관해 알고 있습니까?", "3. 자살예방 상담전화(109), 정신건강위기 상담전화(1577-0199)를 알고 있습니까?", "4. 정신건강서비스를 받았거나 현재 받고 있습니까?", "5. 알코올 사용 장애가 발생했을 시 정신건강 서비스를 받았거나 현재 받고 있습니까?"], o: [{t:"예",v:"예"}, {t:"아니오",v:"아니오"}] },
+    stigma: { title: "사회적 낙인", desc: "다음 각 문항에서 전문적 상담(심리치료)을 받는 것에 대해 당신이 일반적으로 어떻게 생각하고 느끼는지 답해주시기 바랍니다.", q: ["1. 정서적 혹은 대인관계적인 문제로 인해 상담(심리치료)을 받는 것은 사회적 낙인을 수반한다.", "2. 정서적 혹은 대인관계적인 문제들 때문에 상담(심리치료)을 받는 것은 개인적인 약함이나 부적절함의 표시이다.", "3. 사람들은 다른 사람이 상담(심리치료)을 받은 것을 알게 된다면 그 사람을 덜 좋은 시선으로 볼 것이다.", "4. 상담(심리치료)을 받은 것을 다른 사람에게 숨기는 것은 권할만하다.", "5. 사람들은 전문적인 상담(심리치료)을 받고 있는 사람들을 덜 좋아하는 경향이 있다."], o: [{t:"전혀 아니다",v:1},{t:"아니다",v:2},{t:"그렇다",v:3},{t:"매우 그렇다",v:4}] },
+    cesd: { title: "우울 척도 (CES-D)", q: ["1. 평소에는 성가시지 않았던 일이 성가시게 느껴졌다.", "2. 별로 먹고 싶지 않았다 (입맛이 없었다).", "3. 가족이나 친구가 도와주더라도 울적한 기분을 떨칠 수 없었다.", "4. 나도 다른 사람만큼 기분이 좋았다.", "5. 하고 있는 일에 마음을 집중하기가 어려웠다.", "6. 우울했다.", "7. 하는 일마다 힘들게 느꼈다.", "8. 미래에 대해 희망적으로 느꼈다.", "9. 내 인생은 실패작이라고 생각했다.", "10. 무서움을 느꼈다.", "11. 잠을 설쳤다.", "12. 행복했다.", "13. 평소보다 말을 적게 했다.", "14. 외로움을 느꼈다.", "15. 사람들이 불친절했다.", "16. 인생이 즐거웠다.", "17. 울음을 터뜨린 적이 있었다.", "18. 슬픔을 느꼈다.", "19. 사람들이 나를 싫어한다고 느꼈다.", "20. 일을 제대로 진척시킬 수 없었다."], o: [{t:"거의 드물게 (1일 이하)",v:0},{t:"때로 (1-2일)",v:1},{t:"상당히 (3-4일)",v:2},{t:"대부분 (5-7일)",v:3}] },
+    gds: { title: "노인 우울 척도 (GDS-SF)", q: ["1. 본인의 삶에 대체로 만족하십니까?", "2. 최근에 활동이나 관심거리가 줄었습니까?", "3. 삶이 공허하다고 느끼십니까?", "4. 자주 싫증을 느끼십니까?", "5. 기분좋게 사시는 편입니까?", "6. 좋지 않은 일이 닥쳐올까 두렵습니까?", "7. 대체로 행복하다고 느끼십니까?", "8. 자주 무기력함을 느끼십니까?", "9. 외출보다는 집안에 있기를 좋아하십니까?", "10. 다른 사람들보다 기억력이 떨어진다고 느끼십니까?", "11. 살아있다는 사실이 기쁘십니까?", "12. 본인의 삶이 가치가 없다고 느끼십니까?", "13. 생활에 활력이 넘치십니까?", "14. 본인의 현실이 절망적이라고 느끼십니까?", "15. 다른 사람들이 대체로 본인보다 낫다고 느끼십니까?"], o: [{t:"예",v:0},{t:"아니오",v:1}] },
+    phq: { title: "마음 건강 검사 (PHQ-9)", q: ["1. 기분이 가라앉거나, 우울하거나, 희망이 없다고 느껴진다", "2. 평소 하던 일에 대한 흥미가 없어지거나 즐거움을 느끼지 못했다", "3. 잠들기가 어렵거나 자꾸 깼다, 혹은 너무 많이 잤다", "4. 평소보다 식욕이 줄었다. 혹은 평소보다 많이 먹었다", "5.다른사람들이 눈치 챌 정도로 평소보다 말과 행동이 느려졌다. 혹은 너무 안절부절 못해서 가만히 앉아 있을 수 없었다", "6. 피곤하고 기운이 없었다", "7. 내가 잘못했거나, 실패했다는 생각이 들었다. 혹은 자신과 가족을 실망시켰다고 생각했다", "8. 신문을 읽거나 TV를 보는것과 같은 일상적인 일에도 집중 할 수가 없었다", "9. 차라리 죽는 것이 낫겠다고 생각했다. 혹은 자해할 생각을 했다"], o: [{t:"전혀 아님",v:0}, {t:"며칠 동안",v:1}, {t:"일주일 이상",v:2}, {t:"거의 매일",v:3}] },
+    // ▼ mKPQ-16 (수정된 16문항 + a,b,c 문항) ▼
+    mkpq: { title: "정신건강 선별검사 (mKPQ-16)", q: [
+        "1. 이전에 즐겨했던 일에 흥미가 없어진다.", 
+        "2. 지금 경험하는 일이 마치 전에도 똑같이 일어났던 것처럼 느껴질 때가 종종 있다(데자뷰).", 
+        "3. 나는 때때로 다른 사람들이 느끼지 못하는 냄새나 맛을 느낀다.", 
+        "4. 나는 쿵, 찰칵, 쉿, 딸랑딸랑 걸리는 등의 특이한 소리를 종종 듣는다.", 
+        "5. 때로는 내가 경험한 상황이 실제인지 상상인지 헷갈릴 때가 있다.", 
+        "6. 내가 다른 사람을 쳐다보거나 거울 속의 내 자신을 볼 때, 내 눈 바로 앞에서 얼굴이 바뀌는 것을 본 적이 있다.", 
+        "7. 나는 사람을 처음 만날 때 극도로 불안해 진다.", 
+        "8. 다른 사람들이 확실히 볼 수 없는 것들을 본 적이 있다.", 
+        "9. 내 생각들은 가끔 너무 강렬해져서 마치 실제로 내게 말하는 것처럼 느낄 때가 있다.", 
+        "10. 나는 때때로 광고나 상품 진열대 또는 내 주변에 배치된 것들에서 특별한 의미를 발견한다.", 
+        "11. 때때로 나는 내 아이디어나 생각을 통제하지 못한다고 느낄 때가 있다.", 
+        "12. 때때로 나는 평소에는 알아채지 못했을 희미한 소리에 갑자기 정신이 산만해진다.", 
+        "13. 다른 사람들이 듣지 못하는 속삭임이나 말소리를 들은 적이 있다.", 
+        "14. 나는 다른 사람들이 내게 앙심을 품고 있다고 느낀 적이 종종 있다.", 
+        "15. 보이진 않지만, 어떤 사람이나 힘이 내 주위에 존재하는 느낌을 받은 적이 있다.", 
+        "16. 나는 내 몸의 일부가 어떤 면에서 달라졌거나, 이전과 다르게 움직이고 있다고 느낀다.",
+        "a. 가끔 나에 대한 음모(모함)가 있다는 느낌이 든다.",
+        "b. 사람들이 말을 길게 하면 말뜻을 정확히 이해하기 어렵다.",
+        "c. 그럴 리가 없는데 가끔 어떤 사건이나 방송들이 나와 관련이 있는 것 같다."
+    ], o: [{t:"예",v:1},{t:"아니오",v:0}] },
+    sbq: { title: "자살 행동 척도 (SBQ-R)", q: ["1. 평생 동안 자살에 대해 생각하거나 시도해 본 적이 있습니까?", "2. 지난 1년 동안 자살에 대해 얼마나 자주 생각했습니까?", "3. 다른 사람에게 자살을 하겠다고 말한 적이 있습니까?", "4. 앞으로 당신이 자살을 시도할 가능성은 어느 정도입니까?"], o: [[{t:"전혀 없다",v:1},{t:"잠깐 스치듯 생각한 적은 있다",v:2},{t:"자살할 계획을 세운 적은 있으나, 실제 시도하지는 않았다",v:3},{t:"자살할 계획을 세운 적이 있고, 정말 죽으려고 했다",v:4},{t:"자살 시도를 한 적이 있으나, 죽을 마음은 없었다",v:5},{t:"자살 시도를 한 적이 있고, 정말 죽으려고 했다",v:6}], [{t:"전혀 없다",v:1},{t:"거의 안 했다 (1회)",v:2},{t:"가끔 했다 (2회)",v:3},{t:"종종 했다 (3~4회)",v:4},{t:"매우 자주 했다 (5회 이상)",v:5}], [{t:"아니오",v:1},{t:"예, 한 번 있었지만 정말 죽으려는 것은 아니었다",v:2},{t:"예, 한 번 있었고 정말 죽으려고 했다",v:3},{t:"예, 두 번 이상 있었지만 정말 죽으려는 것은 아니었다",v:4},{t:"예, 두 번 이상 있었고 정말 죽으려고 했다",v:5}], [{t:"전혀 없다",v:0},{t:"전혀 없을 것 같다",v:1},{t:"없을 것 같다",v:2},{t:"별로 없을 것 같다",v:3},{t:"있을 것 같다",v:4},{t:"매우 있을 것 같다",v:5},{t:"틀림없이 할 것이다",v:6}]] },
+    audit: { title: "위험음주 선별검사 (AUDIT-K)", q: ["1. 술을 얼마나 자주 마십니까?", "2. 술을 마시는 날에는 보통 몇 잔을 마십니까?", "3. 한 번의 술자리에서 소주 1병(또는 맥주 4병) 이상 마시는 경우는 얼마나 자주 있습니까?", "4. 지난 1년간, 일단 술을 마시기 시작하여 멈출 수 없었던 적이 얼마나 자주 있었습니까?", "5. 지난 1년간, 평소 같으면 할 수 있었던 일을 음주 때문에 실패한 적이 얼마나 자주 있었습니까?", "6. 지난 1년간, 술을 마신 다음날 아침 해장술이 필요했던 적이 얼마나 자주 있었습니까?", "7. 지난 1년간, 음주 후에 죄책감이 들거나 후회를 한 적이 얼마나 자주 있었습니까?", "8. 지난 1년간, 음주 때문에 전날 밤에 있었던 일이 기억나지 않았던 적이 얼마나 자주 있었습니까?", "9. 음주로 인해 자신이나 다른 사람이 다친 적이 있었습니까?", "10. 친척이나 친구, 의사가 당신이 술 마시는 것을 걱정하거나 끊기를 권유한 적이 있었습니까?"], o: [[{t:"전혀 안 마심",v:0},{t:"월 1회 미만",v:1},{t:"월 2~4회",v:2},{t:"주 2~3회",v:3},{t:"주 4회 이상",v:4}], [{t:"1~2잔",v:0},{t:"3~4잔",v:1},{t:"5~6잔",v:2},{t:"7~9잔",v:3},{t:"10잔 이상",v:4}], [{t:"전혀 없음",v:0},{t:"월 1회 미만",v:1},{t:"월 1회 정도",v:2},{t:"주 1회 정도",v:3},{t:"매일 같이",v:4}], [{t:"전혀 없음",v:0},{t:"월 1회 미만",v:1},{t:"월 1회 정도",v:2},{t:"주 1회 정도",v:3},{t:"매일 같이",v:4}], [{t:"전혀 없음",v:0},{t:"월 1회 미만",v:1},{t:"월 1회 정도",v:2},{t:"주 1회 정도",v:3},{t:"매일 같이",v:4}], [{t:"전혀 없음",v:0},{t:"월 1회 미만",v:1},{t:"월 1회 정도",v:2},{t:"주 1회 정도",v:3},{t:"매일 같이",v:4}], [{t:"전혀 없음",v:0},{t:"월 1회 미만",v:1},{t:"월 1회 정도",v:2},{t:"주 1회 정도",v:3},{t:"매일 같이",v:4}], [{t:"전혀 없음",v:0},{t:"월 1회 미만",v:1},{t:"월 1회 정도",v:2},{t:"주 1회 정도",v:3},{t:"매일 같이",v:4}], [{t:"없음",v:0},{t:"있지만, 지난 1년간은 아님",v:2},{t:"지난 1년 내에 있음",v:4}], [{t:"없음",v:0},{t:"있지만, 지난 1년간은 아님",v:2},{t:"지난 1년 내에 있음",v:4}]] },
+    pss: { title: "지각된 스트레스 척도 (PSS)", q: ["1. 예상치 못했던 일 때문에 당황했던 적이 얼마나 있었습니까?", "2. 인생에서 중요한 일들을 조절할 수 없다는 느낌을 얼마나 경험하였습니까?", "3. 신경이 예민해지고 스트레스를 받고 있다는 느낌을 얼마나 경험하였습니까?", "4. 당신의 개인적 문제들을 다루는데 있어서 얼마나 자주 자신감을 느끼셨습니까?", "5. 일상의 일들이 당신의 생각대로 진행되고 있다는 느낌을 얼마나 경험하였습니까?", "6. 당신이 꼭 해야 하는 일을 처리할 수 없다고 생각한 적이 얼마나 있었습니까?", "7. 일상생활의 짜증을 얼마나 자주 잘 다스릴 수 있었습니까?", "8. 최상의 컨디션이라고 얼마나 자주 느끼셨습니까?", "9. 당신이 통제할 수 없는 일 때문에 화가 난 경험이 얼마나 있었습니까?", "10. 어려운 일들이 너무 많이 쌓여서 극복하지 못할 것 같은 느낌을 얼마나 자주 경험하셨습니까?"], o: [{t:"전혀 없음",v:0},{t:"거의 없음",v:1},{t:"때때로 있음",v:2},{t:"자주 있음",v:3},{t:"매우 자주",v:4}] },
+    nss: { title: "한국인 직무스트레스 (NSS)", q: ["1. 스트레스를 많이 받는다.", "2. 변화에 적응하기 어렵다.", "3. 문제가 생기면 직접 처리할 자신이 없다.", "4. 머리가 아프다.", "5. 어지럽다.", "6. 소화가 안된다.", "7. 가슴이 답답하다.", "8. 불안하고 초조하다.", "9. 쉽게 화가 난다.", "10. 쉽게 짜증이 난다.", "11. 자꾸 먹게 된다."], o: [{t:"전혀 그렇지 않다 (없음)",v:0},{t:"가끔 그렇다 (2일 이상)",v:1},{t:"자주 그렇다 (1주 이상)",v:2},{t:"거의 매일 그렇다 (거의 2주)",v:3}] }
+  };
+
+  window.onload = function() {
+    initSurvey();
+  }
+
+  function initSurvey() {
+    currentTarget = SUBMIT_TARGET;
+    document.getElementById('targetDisplay').innerText = currentTarget;
+    surveyFlow = ['aware', 'stigma', 'cesd', 'mkpq', 'sbq', 'audit'];
+
+    renderSurveyFlow();
+    goStep('info');
+  }
+
+  function renderSurveyFlow() {
+    const area = document.getElementById('dynamicSurveyArea');
+    area.innerHTML = "";
+    
+    surveyFlow.forEach((key, idx) => {
+      const data = DB[key];
+      let html = `<div class="step-content" id="survey_step_${idx}">
+        <p class="progress-note">${idx+1} / ${surveyFlow.length}</p>
+        <h3>${data.title}</h3>`;
+      if(data.desc) html += `<p class="progress-note">${data.desc}</p>`;
+      
+      data.q.forEach((q, i) => {
+        let opts = Array.isArray(data.o[0]) ? data.o[i] : data.o;
+        html += `<div class="question-box" id="box_${key}${i}"><span class="q-title">${q}</span>`;
+        opts.forEach(opt => {
+          const clickAction = key === 'audit' && i === 0 ? `clearErr('box_${key}${i}'); handleAuditFirst()` : `clearErr('box_${key}${i}')`;
+          html += `<label class="option-label"><input type="radio" name="${key}${i}" value="${opt.v}" onclick="${clickAction}"> ${opt.t}</label>`;
+        });
+        html += `</div>`;
+        if(key === 'audit' && i === 0) {
+          html += `<div class="skip-notice" id="auditSkipNotice">음주하지 않는 경우 나머지 음주 문항은 응답하지 않아도 됩니다. 아래의 다음 버튼을 눌러 진행해주세요.</div>`;
+        }
+      });
+
+      let prevAction = idx === 0 ? "goStep('info')" : `goStep(${idx-1})`; 
+      let nextAction = `valAndNext('${key}', ${data.q.length}, ${idx})`;
+
+      html += `<div class="btn-group">
+        <button class="btn btn-prev" onclick="${prevAction}">이전</button>
+        <button class="btn btn-next" onclick="${nextAction}">다음</button>
+      </div></div>`;
+      area.innerHTML += html;
+    });
+  }
+
+  function goStep(step) {
+    document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+    
+    if(step === 'info') document.getElementById('step_info').classList.add('active');
+    else if(step === 'submit') { 
+        document.getElementById('step_submit').classList.add('active');
+        calcPreview();
+    }
+    else if(typeof step === 'number') {
+        document.getElementById(`survey_step_${step}`).classList.add('active');
+    }
+    window.scrollTo(0,0);
+  }
+
+  function checkInfo() {
+    if(!document.getElementById('privacyAgree').checked) return alert("개인정보 동의가 필요합니다.");
+    if(!document.getElementById('name').value) return alert("성명을 입력하세요");
+    if(document.getElementById('birth').value.length !== 6) return alert("생년월일 6자리를 입력하세요");
+    
+    goStep(0); 
+  }
+  
+  function goBack() { goStep(surveyFlow.length - 1); }
+
+  function valAndNext(key, count, currentIdx) {
+    if(key === 'audit') {
+        const el0 = document.querySelector(`input[name="audit0"]:checked`);
+        if(!el0) { alert("1번 문항에 답해주세요"); return; }
+        if(el0.value == 0) { 
+             for(let i=1; i<count; i++) document.getElementById(`box_${key}${i}`).classList.remove('error');
+             if(currentIdx + 1 === surveyFlow.length) goStep('submit');
+             else goStep(currentIdx + 1);
+             return;
+        }
+    }
+
+    let err = false;
+    for(let i=0; i<count; i++) {
+        if(!document.querySelector(`input[name="${key}${i}"]:checked`)) {
+            document.getElementById(`box_${key}${i}`).classList.add('error');
+            err = true;
+        }
+    }
+    if(err) { alert("체크하지 않은 문항이 있습니다."); document.querySelector('.error').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+    
+    if(currentIdx + 1 === surveyFlow.length) goStep('submit');
+    else goStep(currentIdx + 1);
+  }
+
+  function clearErr(id) { document.getElementById(id).classList.remove('error'); }
+  function handleAuditFirst() {
+      const first = document.querySelector('input[name="audit0"]:checked');
+      const skipRest = first && first.value == 0;
+
+      for(let i=1; i<10; i++) {
+          const box = document.getElementById(`box_audit${i}`);
+          if(!box) continue;
+          box.classList.toggle('hidden', skipRest);
+          box.classList.remove('error');
+
+          if(skipRest) {
+              const selected = document.querySelector(`input[name="audit${i}"]:checked`);
+              if(selected) selected.checked = false;
+          }
+      }
+
+      const notice = document.getElementById('auditSkipNotice');
+      if(notice) notice.classList.toggle('active', skipRest);
+  }
+  function calcAge() {
+      const v = document.getElementById('birth').value;
+      if(v.length===6) {
+          const y = parseInt(v.substr(0,2));
+          const fy = y > 25 ? 1900+y : 2000+y;
+          userData.age = new Date().getFullYear() - fy;
+          document.getElementById('ageDisplay').innerText = "만 " + userData.age + "세";
+      }
+  }
+
+  function getResult() {
+    let res = { scores: {}, details: {} };
+    const sum = (key, count) => {
+        let total = 0, detail = [], skip = false;
+        if(key==='audit' && document.querySelector(`input[name="audit0"]:checked`).value==0) skip = true;
+        for(let i=0; i<count; i++) {
+            if(skip && i>0) { detail.push(0); continue; }
+            const el = document.querySelector(`input[name="${key}${i}"]:checked`);
+            let v = el ? el.value : 0;
+            detail.push(v);
+            if(key !== 'aware') total += parseInt(v);
+        }
+        return { total, detail };
+    };
+
+    if(surveyFlow.includes('aware')) { let d = sum('aware', 5); res.details.aware = d.detail; }
+    if(surveyFlow.includes('stigma')) {
+        let d = sum('stigma', 5);
+        res.scores.stigma = { total: d.total, risk: "참고" };
+        res.details.stigma = d.detail;
+    }
+    
+    if(surveyFlow.includes('cesd')) {
+        let raw = sum('cesd', 20);
+        let t = 0;
+        raw.detail.forEach((v, i) => { if([3,7,11,15].includes(i)) t += (3 - parseInt(v)); else t += parseInt(v); });
+        let r = t>=25?"심한 우울":t>=21?"중간 우울":t>=16?"경미한 우울":"정상";
+        res.scores.cesd = { total: t, risk: r }; res.details.cesd = raw.detail;
+    }
+    if(surveyFlow.includes('gds')) {
+        let raw = sum('gds', 15);
+        let t = 0;
+        raw.detail.forEach((v, i) => { if([0,4,6,10,12].includes(i)) t += parseInt(v); else t += (1 - parseInt(v)); });
+        let r = t>=10?"심한 우울":t>=6?"가벼운 우울":"정상";
+        res.scores.gds = { total: t, risk: r }; res.details.gds = raw.detail;
+    }
+    if(surveyFlow.includes('phq')) {
+        let raw = sum('phq', 9);
+        let r = raw.total>=10?"우울군":"정상"; 
+        res.scores.phq = { total: raw.total, risk: r }; res.details.phq = raw.detail;
+    }
+    
+    // ▼ 수정된 부분 (mkpq 로직) ▼
+    if(surveyFlow.includes('mkpq')) {
+        // 문항은 19개지만(a,b,c포함), 점수는 1~16번(index 0~15)만 합산
+        let d = sum('mkpq', 19); 
+        
+        let realTotal = 0;
+        for(let i=0; i<16; i++) {
+            realTotal += parseInt(d.detail[i]);
+        }
+
+        let r = realTotal >= 7 ? "정신증 고위험" : "정상";
+        res.scores.mkpq = { total: realTotal, risk: r }; 
+        res.details.mkpq = d.detail;
+    }
+    // ▲ 여기까지 수정 ▲
+
+    if(surveyFlow.includes('sbq')) {
+        let d = sum('sbq', 4);
+        let r = d.total >= 7 ? "자살 고위험" : "정상";
+        res.scores.sbqr = { total: d.total, risk: r }; res.details.sbqr = d.detail;
+    }
+    if(surveyFlow.includes('audit')) {
+        let d = sum('audit', 10);
+        let r = d.total >= 10 ? "위험음주" : "정상";
+        res.scores.auditk = { total: d.total, risk: r }; res.details.auditk = d.detail;
+    }
+    if(surveyFlow.includes('pss')) {
+        let raw = sum('pss', 10);
+        let t = 0;
+        raw.detail.forEach((v, i) => { if([3,4,6,7].includes(i)) t += (4 - parseInt(v)); else t += parseInt(v); });
+        let r = t >= 20 ? "스트레스 높음" : t >= 14 ? "보통" : "낮음";
+        res.scores.pss = { total: t, risk: r }; res.details.pss = raw.detail;
+    }
+    if(surveyFlow.includes('nss')) {
+        let d = sum('nss', 11);
+        let r = d.total >= 21 ? "중증 스트레스" : d.total >= 11 ? "중등도" : "낮음";
+        res.scores.nss = { total: d.total, risk: r }; res.details.nss = d.detail;
+    }
+    return res;
+  }
+
+  function calcPreview() {
+    const res = getResult();
+    let html = `<table class="result-table"><tr><th>항목</th><th>점수</th><th>판정</th></tr>`;
+    if(res.scores.gds) html += `<tr><td>노인우울</td><td>${res.scores.gds.total}</td><td>${res.scores.gds.risk}</td></tr>`;
+    if(res.scores.phq) html += `<tr><td>우울(PHQ9)</td><td>${res.scores.phq.total}</td><td>${res.scores.phq.risk}</td></tr>`;
+    if(res.scores.stigma) html += `<tr><td>사회적 낙인</td><td>${res.scores.stigma.total}</td><td>${res.scores.stigma.risk}</td></tr>`;
+    if(res.scores.cesd) html += `<tr><td>우울(CESD)</td><td>${res.scores.cesd.total}</td><td>${res.scores.cesd.risk}</td></tr>`;
+    if(res.scores.mkpq) html += `<tr><td>정신건강</td><td>${res.scores.mkpq.total}</td><td>${res.scores.mkpq.risk}</td></tr>`;
+    if(res.scores.sbqr) html += `<tr><td>자살위험</td><td>${res.scores.sbqr.total}</td><td>${res.scores.sbqr.risk}</td></tr>`;
+    if(res.scores.auditk) html += `<tr><td>음주문제</td><td>${res.scores.auditk.total}</td><td>${res.scores.auditk.risk}</td></tr>`;
+    if(res.scores.nss) html += `<tr><td>스트레스(NSS)</td><td>${res.scores.nss.total}</td><td>${res.scores.nss.risk}</td></tr>`;
+    if(res.scores.pss) html += `<tr><td>스트레스(PSS)</td><td>${res.scores.pss.total}</td><td>${res.scores.pss.risk}</td></tr>`;
+    html += "</table>";
+    document.getElementById('resultPreview').innerHTML = html;
+  }
+
+  function submitAll() {
+    const res = getResult();
+    const user = {
+        name: document.getElementById('name').value,
+        birth: document.getElementById('birth').value,
+        gender: document.getElementById('gender').value,
+        contact: document.getElementById('contact').value,
+        address: document.getElementById('address').value,
+        age: userData.age
+    };
+    
+    if(res.scores.auditk) {
+        let s = res.scores.auditk.total;
+        let r = "정상음주";
+        if(user.gender === '여성') { if(s>=10) r="알코올사용장애 추정"; else if(s>=6) r="위험음주"; }
+        else { if(s>=20) r="알코올사용장애 추정"; else if(s>=10) r="위험음주"; }
+        res.scores.auditk.risk = r;
+    }
+
+    const payload = {
+        target: SUBMIT_TARGET,
+        businessType: BUSINESS_TYPE,
+        사업구분: BUSINESS_TYPE,
+        user: user,
+        scores: res.scores,
+        details: res.details
+    };
+
+    showSubmitConfirm().then(ok => {
+      if(!ok) return;
+        showSubmitStatus('저장 중', '검사 결과를 저장하고 있습니다. 잠시만 기다려주세요.', false);
+        fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload) })
+        .then(() => {
+            showSubmitStatus('저장 완료', '검사 결과가 저장되었습니다. 조사에 참여해주셔서 감사합니다.', 'done');
+        })
+        .catch(() => {
+            showSubmitStatus('전송 실패', '인터넷 연결을 확인한 뒤 다시 제출해주세요. 입력한 내용은 이 화면에 유지됩니다.', 'retry');
+        });
+    });
+  }
+
+  function showSubmitConfirm() {
+    document.getElementById('submitConfirmModal').classList.add('active');
+    return new Promise(resolve => { submitConfirmResolver = resolve; });
+  }
+
+  function resolveSubmitConfirm(value) {
+    document.getElementById('submitConfirmModal').classList.remove('active');
+    if(submitConfirmResolver) submitConfirmResolver(value);
+    submitConfirmResolver = null;
+  }
+
+  function showSubmitStatus(title, message, actionMode) {
+    document.getElementById('submitStatusTitle').innerText = title;
+    document.getElementById('submitStatusMessage').innerText = message;
+    document.getElementById('submitStatusActions').style.display = actionMode ? 'flex' : 'none';
+    document.getElementById('submitStatusDoneBtn').style.display = actionMode === 'done' ? 'block' : 'none';
+    document.getElementById('submitStatusRetryBtn').style.display = actionMode === 'retry' ? 'block' : 'none';
+    document.getElementById('submitStatusModal').classList.add('active');
+  }
+
+  function closeSubmitStatus() {
+    document.getElementById('submitStatusModal').classList.remove('active');
+  }
+</script>
+</body>
+</html>
